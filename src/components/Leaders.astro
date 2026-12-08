@@ -1,0 +1,22 @@
+---
+// Name ........ description rows in a panel.
+interface Props {
+  rows: [name: string, description: string][];
+}
+const { rows } = Astro.props;
+---
+
+<dl class="my-4 space-y-1 rounded-lg border border-line bg-panel px-4 py-3 font-mono text-[12.5px]">
+  {
+    rows.map(([name, description]) => (
+      <div class="flex flex-col gap-x-2 sm:flex-row sm:items-baseline">
+        <dt class="shrink-0 text-fg">{name}</dt>
+        <span
+          aria-hidden="true"
+          class="hidden min-w-4 flex-1 translate-y-[-3px] border-b border-dotted border-line-strong sm:block"
+        />
+        <dd class="text-muted sm:text-right">{description}</dd>
+      </div>
+    ))
+  }
+</dl>

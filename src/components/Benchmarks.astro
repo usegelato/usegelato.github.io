@@ -1,0 +1,173 @@
+---
+// Gelato vs Scoop timings from the gelato repo's Benchmark workflow (scripts/bench.ps1).
+// Copy a run's bench.json to src/data/benchmarks.json to show them; without it this renders nothing.
+import { formatDate } from "../releases";
+import Band from "./Band.astro";
+
+interface Stat {
+  median: number;
+  mean: number;
+  stddev: number;
+  min: number;
+  max: number;
+  runs: number;
+}
+
+interface Result {
+  name: string;
+  command: string;
+  scoop: Stat;
+  gelato: Stat;
+  /** `download` only: Scoop with aria2 (its multi-connection downloader) turned on. */
+  scoopAria2?: Stat;
+}
+
+interface Bench {
+  date: string;
+  run: string | null;
+  machine: { runner: string; image: string; cpu: string; threads: number; memoryGb: number };
+  versions: { scoop: string; gelato: string };
+  /** Set when Gelato was built from a branch rather than installed from a release. */
+  gelatoBuild?: string | null;
+  apps: string[];
+  results: Result[];
+  /** Starting and quitting Windows PowerShell, which every timed Scoop command includes. */
+  powershellStartup?: Stat;
+  /** `update *`: from the Main bucket as it was `behindDays` ago, these apps changed version. */
+  update?: {
+    behindDays: number;
+    from: string;
+    fromDate: string;
+    apps: { app: string; from: string; to: string }[];
+  };
+}
+
+const files = import.meta.glob<{ default: Bench }>("../data/benchmarks.json", { eager: true });
+const data = Object.values(files)[0]?.default;
+
+const order = ["list", "search", "info", "install", "update", "uninstall", "download"];
+const updated = data?.update?.apps.length ?? 0;
+const labels: Record<string, (apps: number) => string> = {
+  list: () => "List installed apps",
+  search: () => "Search the buckets",
+  info: () => "Show an app's details",
+  install: (n) => `Install ${n} apps`,
+  update: () => (updated ? `Update ${updated} apps, buckets first` : "Update the apps"),
+  uninstall: (n) => `Uninstall ${n} apps`,
+  download: (n) => `Download ${n} apps, cache empty`,
+};
+
+function time(seconds: number): string {
+  return seconds < 1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`;
+}
+
+/** What hovering a bar shows: the spread behind the median. */
+function spread(tool: string, s: Stat): string {
+  return `${tool}: median ${time(s.median)}, fastest ${time(s.min)}, slowest ${time(s.max)} (${s.runs} runs)`;
+}
+
+function verdict(factor: number): string {
+  if (factor >= 1.05) return `${factor.toFixed(1)}× faster`;
+  if (factor <= 0.95) return `${(1 / factor).toFixed(1)}× slower`;
+  return "About the same";
+}
+
+const rows = data
+  ? [...data.results]
+      .sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name))
+      .map((r) => {
+        const max = Math.max(r.scoop.median, r.gelato.median);
+        return {
+          label: labels[r.name]?.(data.apps.length) ?? r.command,
+          command: `${r.command}`,
+          bars: [
+            { tool: "Gelato", stat: r.gelato, width: (r.gelato.median / max) * 100, main: true },
+            { tool: "Scoop", stat: r.scoop, width: (r.scoop.median / max) * 100, main: false },
+          ],
+          verdict: verdict(r.scoop.median / r.gelato.median),
+        };
+      })
+  : [];
+
+const aria2 = data?.results.find((r) => r.name === "download")?.scoopAria2;
+
+const runCounts = data ? data.results.flatMap((r) => [r.scoop.runs, r.gelato.runs]) : [];
+const fewest = Math.min(...runCounts);
+const most = Math.max(...runCounts);
+const runs = fewest === most ? `${most} runs` : `${fewest} to ${most} runs`;
+// "INTEL(R) XEON(R) PLATINUM 8573C" → "Intel Xeon Platinum 8573C"; "AMD EPYC 9V45 96-Core Processor" → "AMD EPYC 9V45".
+const cpu = data?.machine.cpu
+  .replace(/\((R|TM)\)/gi, "")
+  .replace(/\s*\d+-Core Processor$/, "")
+  .replace(/\b(INTEL|XEON|PLATINUM|GOLD|CORE)\b/g, (w) => w[0] + w.slice(1).toLowerCase())
+  .replace(/\s+/g, " ")
+  .trim();
+---
+
+{
+  data && (
+    <Band cross id="performance" class="scroll-mt-16">
+      <h2 class="label">Performance</h2>
+      <p class="mt-3 text-fg-2">
+        The same commands on the same machine, a GitHub-hosted Windows runner. Downloads are cached
+        first, so the network isn't part of it, except in the download test{data.update
+          ? " and in updates, where each tool first fetches its buckets from GitHub, as you would"
+          : ""}.
+      </p>
+
+      <div class="mt-6 space-y-6">
+        {rows.map((row) => (
+          <div>
+            <div class="flex items-baseline justify-between gap-4">
+              <h3 class="text-fg">
+                {row.label}
+              </h3>
+              <span class="shrink-0 text-[13px] text-muted">{row.verdict}</span>
+            </div>
+            <dl class="mt-2 grid grid-cols-[3.5rem_1fr_3.75rem] items-center gap-x-3 gap-y-1.5 text-[13px]">
+              {row.bars.map((bar) => (
+                <>
+                  <dt class:list={[bar.main ? "text-fg" : "text-muted"]}>{bar.tool}</dt>
+                  <dd class="h-2 rounded-[2px] bg-raised" title={spread(bar.tool, bar.stat)}>
+                    <div
+                      class:list={["h-2 rounded-[2px]", bar.main ? "bg-accent" : "stripes"]}
+                      style={`width: max(4px, ${bar.width.toFixed(2)}%)`}
+                    />
+                  </dd>
+                  <dd
+                    class:list={["text-right tabular-nums", bar.main ? "text-fg" : "text-muted"]}
+                    title={spread(bar.tool, bar.stat)}
+                  >
+                    {time(bar.stat.median)}
+                  </dd>
+                </>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+
+      <p class="mt-6 text-[13px] text-muted">
+        Gelato {data.versions.gelato}{data.gelatoBuild ? " (dev build)" : ""} and Scoop{" "}
+        {data.versions.scoop}, {formatDate(new Date(data.date))}, {cpu}, {data.machine.threads}{" "}
+        threads; median of {runs}, hover a bar for the spread.
+        {data.update && data.update.apps.length > 0 && (
+          <span title={data.update.apps.map((a) => `${a.app} ${a.from} → ${a.to}`).join("\n")}>
+            {" "}
+            The update catches up {data.update.behindDays} days of Main:{" "}
+            {data.update.apps.map((a) => a.app).join(", ")}.
+          </span>
+        )}
+        {aria2 && <> Scoop with aria2 downloads in {time(aria2.median)}.</>}
+        {data.powershellStartup && (
+          <> Scoop includes ~{time(data.powershellStartup.median)} of PowerShell start-up.</>
+        )}{" "}
+        {data.run && (
+          <a href={data.run} class="link">
+            See the run
+          </a>
+        )}
+      </p>
+    </Band>
+  )
+}

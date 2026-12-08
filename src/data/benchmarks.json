@@ -1,0 +1,202 @@
+{
+  "date": "2026-12-08",
+  "run": "https://github.com/usegelato/gelato/actions/runs/48160665860",
+  "machine": {
+    "runner": "GitHub Actions windows-latest",
+    "image": "win25-vs2026 20261129.326.1",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "threads": 4,
+    "memoryGb": 16.0
+  },
+  "versions": {
+    "scoop": "0.6.0",
+    "gelato": "0.5.0"
+  },
+  "gelatoBuild": "perf/faster-installs",
+  "apps": ["7zip", "git", "ripgrep", "fd", "nodejs-lts", "python"],
+  "update": {
+    "behindDays": 30,
+    "from": "340e2c82648486314b5274fb4509826a25af48dd",
+    "fromDate": "2026-11-08T20:22:40Z",
+    "apps": [
+      {
+        "app": "git",
+        "from": "2.56.0.4",
+        "to": "2.56.1.2"
+      },
+      {
+        "app": "ripgrep",
+        "from": "15.2.0",
+        "to": "16.0.0"
+      },
+      {
+        "app": "nodejs-lts",
+        "from": "26.13.0",
+        "to": "26.14.0"
+      },
+      {
+        "app": "python",
+        "from": "3.15.2",
+        "to": "3.15.3"
+      }
+    ]
+  },
+  "results": [
+    {
+      "name": "list",
+      "command": "list",
+      "scoop": {
+        "median": 0.6707857,
+        "mean": 0.67316171,
+        "stddev": 0.007290582809114499,
+        "min": 0.663316,
+        "max": 0.6834281000000001,
+        "runs": 10
+      },
+      "gelato": {
+        "median": 0.0198659,
+        "mean": 0.02001727,
+        "stddev": 0.0005497855744641628,
+        "min": 0.0194052,
+        "max": 0.021011600000000002,
+        "runs": 10
+      }
+    },
+    {
+      "name": "search",
+      "command": "search ripgrep",
+      "scoop": {
+        "median": 0.9000157500000001,
+        "mean": 0.90200465,
+        "stddev": 0.01136987306068591,
+        "min": 0.888386,
+        "max": 0.9220593,
+        "runs": 10
+      },
+      "gelato": {
+        "median": 0.10153705000000002,
+        "mean": 0.10207010999999999,
+        "stddev": 0.002360446295112667,
+        "min": 0.0994275,
+        "max": 0.1069115,
+        "runs": 10
+      }
+    },
+    {
+      "name": "info",
+      "command": "info git",
+      "scoop": {
+        "median": 0.9484760000000001,
+        "mean": 0.9977415900000002,
+        "stddev": 0.10373107685463993,
+        "min": 0.9397613,
+        "max": 1.2181142,
+        "runs": 10
+      },
+      "gelato": {
+        "median": 0.0823642,
+        "mean": 0.08478422000000001,
+        "stddev": 0.006416882600487906,
+        "min": 0.08156590000000001,
+        "max": 0.1024463,
+        "runs": 10
+      }
+    },
+    {
+      "name": "install",
+      "command": "install 7zip git ripgrep fd nodejs-lts python",
+      "scoop": {
+        "median": 31.7245612,
+        "mean": 31.714478479999997,
+        "stddev": 0.10771274323926036,
+        "min": 31.5749263,
+        "max": 31.8385622,
+        "runs": 5
+      },
+      "gelato": {
+        "median": 11.4359283,
+        "mean": 11.44907486,
+        "stddev": 0.07663340642672087,
+        "min": 11.3585749,
+        "max": 11.5711212,
+        "runs": 5
+      }
+    },
+    {
+      "name": "uninstall",
+      "command": "uninstall 7zip git ripgrep fd nodejs-lts python",
+      "scoop": {
+        "median": 7.6768043,
+        "mean": 7.5694709200000005,
+        "stddev": 0.16309219299266584,
+        "min": 7.343491,
+        "max": 7.7005994,
+        "runs": 5
+      },
+      "gelato": {
+        "median": 3.7670038,
+        "mean": 3.79527842,
+        "stddev": 0.066099872562033,
+        "min": 3.7380064,
+        "max": 3.9050033,
+        "runs": 5
+      }
+    },
+    {
+      "name": "update",
+      "command": "update *",
+      "scoop": {
+        "median": 34.8174982,
+        "mean": 34.834572679999994,
+        "stddev": 0.17071189204462905,
+        "min": 34.6340015,
+        "max": 35.089774,
+        "runs": 5
+      },
+      "gelato": {
+        "median": 13.5178194,
+        "mean": 13.531363339999999,
+        "stddev": 0.08137659053319946,
+        "min": 13.4359438,
+        "max": 13.6585978,
+        "runs": 5
+      }
+    },
+    {
+      "name": "download",
+      "command": "download 7zip git ripgrep fd nodejs-lts python",
+      "scoop": {
+        "median": 3.7653733000000003,
+        "mean": 3.8395968799999998,
+        "stddev": 0.25336532896806746,
+        "min": 3.6520512,
+        "max": 4.2848024,
+        "runs": 5
+      },
+      "gelato": {
+        "median": 1.0337098,
+        "mean": 1.04020682,
+        "stddev": 0.09275660500954634,
+        "min": 0.9549759000000001,
+        "max": 1.1794693,
+        "runs": 5
+      },
+      "scoopAria2": {
+        "median": 5.336501,
+        "mean": 5.443264060000001,
+        "stddev": 0.23089511041605684,
+        "min": 5.2155439,
+        "max": 5.7340755,
+        "runs": 5
+      }
+    }
+  ],
+  "powershellStartup": {
+    "median": 0.16845690000000002,
+    "mean": 0.17195160999999998,
+    "stddev": 0.017350009209888686,
+    "min": 0.1601243,
+    "max": 0.2197202,
+    "runs": 10
+  }
+}

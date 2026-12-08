@@ -1,0 +1,36 @@
+---
+// Apple's emoji artwork, self-hosted in public/emoji (from emoji-datasource-apple@16.0.0, 64px).
+// Not covered by this site's license; see README.
+const files = {
+  "🍨": "1f368",
+  "⚡": "26a1",
+  "📌": "1f4cc",
+  "🧼": "1f9fc",
+  "💾": "1f4be",
+  "🔒": "1f512",
+  "⏰": "23f0",
+  "🙈": "1f648",
+} as const;
+
+export type EmojiChar = keyof typeof files;
+
+interface Props {
+  emoji: EmojiChar;
+  /** Rendered size in CSS pixels. */
+  size?: number;
+  class?: string;
+}
+
+const { emoji, size = 20, class: className } = Astro.props;
+---
+
+<img
+  src={`/emoji/${files[emoji]}.png`}
+  alt=""
+  aria-hidden="true"
+  width={size}
+  height={size}
+  decoding="async"
+  draggable="false"
+  class:list={["inline-block shrink-0 select-none", className]}
+/>

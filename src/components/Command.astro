@@ -1,0 +1,63 @@
+---
+// One or more PowerShell commands with a copy button.
+interface Props {
+  code: string;
+}
+const { code } = Astro.props;
+---
+
+<div class="command relative my-4 rounded-lg border border-line bg-panel">
+  <pre
+    class="overflow-x-auto py-3 pr-12 pl-4 font-mono text-[12.5px] leading-6 text-fg"><code>{code}</code></pre>
+  <button
+    type="button"
+    data-copy={code}
+    aria-label="Copy to clipboard"
+    class="absolute top-2 right-2 grid size-8 cursor-pointer place-items-center rounded-md text-faint transition-colors hover:bg-raised hover:text-fg"
+  >
+    <svg
+      data-icon="copy"
+      viewBox="0 0 16 16"
+      class="size-3.5"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.3"
+      aria-hidden="true"
+    >
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect>
+      <path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"
+      ></path>
+    </svg>
+    <svg
+      data-icon="done"
+      viewBox="0 0 16 16"
+      class="hidden size-3.5"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      aria-hidden="true"
+    >
+      <path d="m3 8.5 3 3 7-7"></path>
+    </svg>
+  </button>
+</div>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-copy]")) {
+    const copy = button.querySelector('[data-icon="copy"]');
+    const done = button.querySelector('[data-icon="done"]');
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.getAttribute("data-copy") ?? "");
+      } catch {
+        return;
+      }
+      copy?.classList.add("hidden");
+      done?.classList.remove("hidden");
+      setTimeout(() => {
+        copy?.classList.remove("hidden");
+        done?.classList.add("hidden");
+      }, 1500);
+    });
+  }
+</script>

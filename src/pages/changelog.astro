@@ -1,0 +1,52 @@
+---
+import { render } from "astro:content";
+import Band from "../components/Band.astro";
+import PageTitle from "../components/PageTitle.astro";
+import Base from "../layouts/Base.astro";
+import { anchor, formatDate, getReleases } from "../releases";
+import { releases as releasesUrl, repo } from "../site";
+
+const releases = await Promise.all(
+  (await getReleases()).map(async (release) => ({ release, ...(await render(release)) })),
+);
+---
+
+<Base title="Changelog" description="What changed in each release of Gelato.">
+  <PageTitle label="Changelog" title="What's new">
+    Every release of Gelato. <code
+      class="rounded border border-line bg-panel px-1 py-px font-mono text-[12px] text-fg"
+      >gelato update</code
+    > gets you the latest; downloads are on <a href={releasesUrl} class="link">GitHub</a>.
+  </PageTitle>
+
+  {
+    releases.map(({ release, Content }, i) => {
+      const { version, date } = release.data;
+      const id = anchor(version);
+      return (
+        <Band id={id} cross class="scroll-mt-16">
+          <div class="sm:grid sm:grid-cols-[7.5rem_1fr] sm:gap-6">
+            <div class="mb-4 sm:mb-0">
+              <a href={`#${id}`} class="flex items-center gap-2 font-mono text-[13px] text-fg">
+                {version}
+                {i === 0 && <span class="size-1.5 rounded-full bg-accent" title="Latest" />}
+              </a>
+              <time
+                datetime={date.toISOString().slice(0, 10)}
+                class="mt-1 block font-mono text-xs text-muted"
+              >
+                {formatDate(date)}
+              </time>
+            </div>
+            <div class="prose min-w-0">
+              <Content />
+              <p class="mt-5 text-[13px]">
+                <a href={`${repo}/releases/tag/${id}`}>Release on GitHub</a>
+              </p>
+            </div>
+          </div>
+        </Band>
+      );
+    })
+  }
+</Base>

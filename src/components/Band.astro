@@ -1,0 +1,55 @@
+---
+// A full-width horizontal band. The column in its middle is framed by vertical rules that line up
+// from band to band; the rule under each band runs the full width of the page.
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"section"> {
+  /** Diagonal lines in the gutters beside the column. */
+  hatch?: boolean;
+  /** Small "+" marks where the column meets the rule below. */
+  cross?: boolean;
+  /** Classes for the inner column (padding defaults to px-6 py-10). */
+  inner?: string;
+  /** Leave out the rule under the band. */
+  open?: boolean;
+  /** Wash the column with the accent and a fine dither; commands in it turn flat. */
+  tint?: boolean;
+}
+
+const { hatch, cross, inner = "py-10", open, tint, class: className, ...rest } = Astro.props;
+---
+
+<section
+  class:list={[!open && "border-b border-line", hatch && "hatch", className]}
+  {...rest}
+>
+  <div
+    class:list={[
+      "column relative max-w-[44rem] border-x border-line px-6",
+      tint ? "tint" : "bg-bg",
+      inner,
+    ]}
+  >
+    <slot />
+    {
+      cross && (
+        <>
+          <svg
+            aria-hidden="true"
+            class="absolute -bottom-[5px] -left-[5px] z-10 size-[9px] text-faint"
+            viewBox="0 0 9 9"
+          >
+            <path d="M4.5 0v9M0 4.5h9" stroke="currentColor" />
+          </svg>
+          <svg
+            aria-hidden="true"
+            class="absolute -right-[5px] -bottom-[5px] z-10 size-[9px] text-faint"
+            viewBox="0 0 9 9"
+          >
+            <path d="M4.5 0v9M0 4.5h9" stroke="currentColor" />
+          </svg>
+        </>
+      )
+    }
+  </div>
+</section>

@@ -1,0 +1,25 @@
+---
+// A titled section of a docs page, in its own band.
+import Band from "./Band.astro";
+
+interface Props {
+  id: string;
+  title: string;
+  number?: number;
+}
+const { id, title, number } = Astro.props;
+---
+
+<Band id={id} cross class="scroll-mt-16">
+  <h2 class="mb-4 flex items-baseline gap-3 font-medium">
+    {
+      number !== undefined && (
+        <span class="font-mono text-xs text-faint">{String(number).padStart(2, "0")}</span>
+      )
+    }
+    <a href={`#${id}`} class="hover:underline hover:decoration-line-strong hover:underline-offset-4"
+      >{title}</a
+    >
+  </h2>
+  <div class="prose"><slot /></div>
+</Band>

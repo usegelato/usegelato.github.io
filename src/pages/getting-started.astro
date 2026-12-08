@@ -1,0 +1,204 @@
+---
+import Band from "../components/Band.astro";
+import Command from "../components/Command.astro";
+import Leaders from "../components/Leaders.astro";
+import PageTitle from "../components/PageTitle.astro";
+import Section from "../components/Section.astro";
+import Base from "../layouts/Base.astro";
+import { repo } from "../site";
+
+const sections = [
+  { id: "buckets", label: "Add buckets" },
+  { id: "install", label: "Find and install apps" },
+  { id: "update", label: "Keep them up to date" },
+  { id: "rollback", label: "When an update goes wrong" },
+  { id: "uninstall", label: "Uninstall" },
+  { id: "new-machine", label: "Move to a new machine" },
+  { id: "scoop", label: "Coming from Scoop" },
+  { id: "configuration", label: "Configuration" },
+  { id: "commands", label: "All commands" },
+];
+
+const settings: [string, string][] = [
+  ["auto_update", "daily, weekly or off: update apps in the background (held apps stay)"],
+  ["auto_refresh", "hours before install refreshes Gelato and the buckets (3), or false"],
+  ["trusted_buckets", "run install scripts from these buckets without asking"],
+  ["self_update_url", "update Gelato from a fork or mirror"],
+  ["root_path", "where apps live, if not ~\\scoop ($env:SCOOP wins)"],
+  ["cache_path", "where downloads are cached"],
+  ["proxy", "the proxy for downloads"],
+  ["gh_token", "a GitHub token, to avoid API rate limits"],
+  ["default_architecture", "64bit, 32bit or arm64"],
+];
+
+const commands: [string, string][] = [
+  ["bucket", "manage buckets"],
+  ["cache", "show or clear the download cache"],
+  ["cat", "show the manifest of an app"],
+  ["checkup", "check for potential problems"],
+  ["cleanup", "remove old versions and outdated downloads"],
+  ["config", "get or set configuration values"],
+  ["depends", "list an app's dependencies, in install order"],
+  ["download", "download apps without installing them"],
+  ["export", "export apps, buckets and holds as JSON"],
+  ["hold", "keep apps at their current version"],
+  ["home", "open an app's homepage"],
+  ["import", "install apps, buckets and holds from an export"],
+  ["info", "show information about an app"],
+  ["install", "install apps"],
+  ["list", "list installed apps"],
+  ["prefix", "show the install path of an app"],
+  ["reset", "recreate an app's shims, shortcuts and environment"],
+  ["rollback", "go back to the version before the last update"],
+  ["search", "search available apps"],
+  ["shim", "manage shims"],
+  ["status", "show apps with available updates"],
+  ["unhold", "let held apps update again"],
+  ["uninstall", "uninstall apps"],
+  ["update", "update apps, or Gelato and the buckets"],
+  ["which", "show the path of a command"],
+];
+---
+
+<Base
+  title="Getting started"
+  description="Add buckets, install apps, keep them up to date and undo an update with Gelato."
+>
+  <PageTitle label="Docs" title="Getting started">
+    This assumes you've <a href="/install" class="link">installed Gelato</a>. Everything here
+    happens in PowerShell, or any terminal, as your normal user.
+  </PageTitle>
+
+  <Band cross inner="py-8">
+    <nav aria-label="On this page">
+      <ol class="grid gap-x-8 gap-y-1.5 text-[13px] sm:grid-cols-2">
+        {
+          sections.map(({ id, label }, i) => (
+            <li class="flex items-baseline gap-3">
+              <span class="font-mono text-xs text-faint">{String(i + 1).padStart(2, "0")}</span>
+              <a href={`#${id}`} class="text-muted transition-colors hover:text-fg">
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </Band>
+
+  <Section id="buckets" title="Add buckets" number={1}>
+    <p>
+      Apps come from <em>buckets</em>: Git repositories of manifests that say where to download an
+      app and how to install it. Gelato starts with <code>main</code>, which holds command-line
+      tools. Most desktop apps are in <code>extras</code>:
+    </p>
+    <Command code="gelato bucket add extras" />
+    <p>
+      Scoop's other known buckets work the same way, such as <code>versions</code>,
+      <code>nerd-fonts</code> or <code>java</code>. Add any other bucket by name and URL:
+    </p>
+    <Command code="gelato bucket add my-bucket https://github.com/me/my-bucket" />
+    <p>
+      If you ask for an app that isn't in your buckets, Gelato tells you which known bucket has it.
+    </p>
+  </Section>
+
+  <Section id="install" title="Find and install apps" number={2}>
+    <Command code={"gelato search ripgrep\ngelato info ripgrep\ngelato install git ripgrep"} />
+    <p>
+      <code>install</code> takes several apps at once, along with whatever they depend on. Every
+      download is checked against the hash in its manifest. Command-line apps get a shim in
+      <code>~\scoop\shims</code>, so they work in any new terminal, and apps whose manifest lists
+      shortcuts get them in the Start menu.
+    </p>
+    <p>See what you have with <code>gelato list</code>.</p>
+  </Section>
+
+  <Section id="update" title="Keep them up to date" number={3}>
+    <Command code={"gelato update\ngelato status\ngelato update *"} />
+    <p>
+      <code>gelato update</code> refreshes Gelato and your buckets. <code>status</code> shows what's
+      outdated, with a link to each update's release notes, and <code>update *</code> updates every
+      app. You can also name the apps to update.
+    </p>
+    <p>
+      Updates replace an app in place: its folder stays the same, so pinned taskbar icons and
+      shortcuts keep working.
+    </p>
+    <p>To have Gelato update your apps in the background every day (or <code>weekly</code>):</p>
+    <Command code="gelato config auto_update daily" />
+    <p>
+      This adds a Scheduled Task for your user, with no admin rights needed. <code>off</code> removes
+      it again.
+    </p>
+  </Section>
+
+  <Section id="rollback" title="When an update goes wrong" number={4}>
+    <Command code="gelato rollback git" />
+    <p>
+      This puts back the version you had before the last update, from the download cache if it's
+      still there, and <em>holds</em> the app so <code>update *</code> leaves it alone. To keep an app
+      at its current version without going back, hold it; to let it update again, unhold it:
+    </p>
+    <Command code={"gelato hold git\ngelato unhold git"} />
+  </Section>
+
+  <Section id="uninstall" title="Uninstall" number={5}>
+    <Command code="gelato uninstall ripgrep" />
+    <p>
+      This removes everything the app added: shims, shortcuts, PATH entries, environment variables,
+      cached downloads and the dependencies it brought along that nothing else needs. Your settings
+      in <code>persist</code> stay, in case you install it again. To remove those too, along with
+      folders the app created in <code>%APPDATA%</code> and similar places:
+    </p>
+    <Command code="gelato uninstall ripgrep --purge" />
+  </Section>
+
+  <Section id="new-machine" title="Move to a new machine" number={6}>
+    <p>Save your apps, buckets and holds to a file:</p>
+    <Command code="gelato export > apps.json" />
+    <p>Then, on the other machine, after installing Gelato:</p>
+    <Command code="gelato import apps.json" />
+    <p>The file is a Scoop scoopfile, so Scoop can read it too.</p>
+  </Section>
+
+  <Section id="scoop" title="Coming from Scoop" number={7}>
+    <p>
+      Gelato uses your existing Scoop folder, buckets and config, and the commands you know. Apps
+      you installed with Scoop keep working; Gelato moves each one to its own layout the next time
+      it updates it. To do them all at once:
+    </p>
+    <Command code="gelato cleanup *" />
+    <p>
+      Not supported yet: <code>--global</code> installs, <code>alias</code>, <code>create</code>,
+      <code>virustotal</code> and installing a specific version (<code>app@version</code>).
+    </p>
+  </Section>
+
+  <Section id="configuration" title="Configuration" number={8}>
+    <p>
+      Gelato reads Scoop's config file, <code>~\.config\scoop\config.json</code>. Change a setting
+      with <code>gelato config &lt;name&gt; &lt;value&gt;</code> and remove one with
+      <code>gelato config rm &lt;name&gt;</code>.
+    </p>
+    <Leaders rows={settings} />
+    <p>
+      The <code>SCOOP</code>, <code>SCOOP_CACHE</code> and <code>SCOOP_GH_TOKEN</code> (or
+      <code>GITHUB_TOKEN</code>) environment variables work as they do in Scoop. For scripts,
+      <code>list</code>, <code>status</code>, <code>info</code>, <code>search</code> and
+      <code>which</code> print JSON with <code>--json</code>.
+    </p>
+  </Section>
+
+  <Section id="commands" title="All commands" number={9}>
+    <p>
+      Run <code>gelato help</code> or <code>gelato &lt;command&gt; --help</code> for details.
+    </p>
+    <Leaders rows={commands} />
+    <p>
+      Something not working? Run <code>gelato checkup</code>, then <a href={`${repo}/issues`}
+        >open an issue</a
+      >.
+    </p>
+  </Section>
+</Base>

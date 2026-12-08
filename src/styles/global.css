@@ -1,0 +1,195 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/* Dark first. The footer toggle sets data-theme="light" on <html>. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111111;
+  --panel: #161616;
+  --raised: #1c1c1c;
+  --line: #232323;
+  --line-strong: #2e2e2e;
+  --fg: #ededed;
+  --fg-2: #b0b0b0;
+  --muted: #8a8a8a;
+  --faint: #555555;
+  --hatch: rgb(255 255 255 / 0.045);
+  --accent: #f17fa6;
+  --primary: #ededed;
+  --primary-fg: #111111;
+  /* Tinted bands: a wash of the accent over the background, its dither dots and a solid fill.
+     Defined once; they follow the theme because --accent and --bg do. */
+  --tint: color-mix(in oklab, var(--accent) 5%, var(--bg));
+  --tint-dot: color-mix(in oklab, var(--accent) 10%, transparent);
+  --tint-strong: color-mix(in oklab, var(--accent) 20%, var(--bg));
+  --tint-hover: color-mix(in oklab, var(--accent) 30%, var(--bg));
+  --tint-fg: color-mix(in oklab, var(--accent) 35%, var(--muted));
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --panel: #f4f4f4;
+  --raised: #eeeeee;
+  --line: #e7e7e7;
+  --line-strong: #dadada;
+  --fg: #161616;
+  --fg-2: #4a4a4a;
+  --muted: #707070;
+  --faint: #a8a8a8;
+  --hatch: rgb(0 0 0 / 0.05);
+  --accent: #d23f73;
+  --primary: #d23f73;
+  --primary-fg: #ffffff;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+@layer base {
+  html {
+    @apply bg-bg text-fg antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-sm leading-relaxed;
+  }
+
+  ::selection {
+    @apply bg-accent/30;
+  }
+
+  :focus-visible {
+    @apply rounded-sm outline-1 outline-offset-2 outline-fg;
+  }
+}
+
+@layer components {
+  /* The centred content column. Like mx-auto, but the left edge is rounded down to a whole pixel:
+     with an odd viewport width (a scrollbar often makes one) it would start at x.5, and text of
+     different sizes then snaps to different pixels, so lines look misaligned by a pixel. */
+  .column {
+    margin-left: max(0px, round(down, (100% - 44rem) / 2, 1px));
+    margin-right: auto;
+  }
+
+  /* The diagonal lines in the gutters beside the column. */
+  .hatch {
+    background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 9px);
+  }
+
+  /* Scoop's bars in the benchmarks: slanted stripes of the muted grey, every other one faded. */
+  .stripes {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--muted) 0 3px,
+      color-mix(in oklab, var(--muted) 40%, transparent) 3px 6px
+    );
+  }
+
+  /* A column washed with the accent and an ordered dither of fine dots (Band's `tint`). */
+  .tint {
+    background-color: var(--tint);
+    background-image:
+      radial-gradient(var(--tint-dot) 0.6px, transparent 0.9px),
+      radial-gradient(var(--tint-dot) 0.6px, transparent 0.9px);
+    background-size: 6px 6px;
+    background-position:
+      0 0,
+      3px 3px;
+  }
+
+  .label {
+    @apply text-base text-fg;
+  }
+
+  .link {
+    @apply text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg;
+  }
+
+  .pill {
+    @apply inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 text-[13px] text-fg-2 transition-colors hover:border-line-strong hover:text-fg;
+  }
+
+  .code {
+    @apply rounded border border-line bg-panel px-1 py-px font-mono text-[12px] text-fg;
+  }
+
+  /* The main call to action: white in the dark theme, the accent in the light one. */
+  .pill-primary {
+    @apply border-transparent bg-primary font-medium text-primary-fg hover:border-transparent hover:text-primary-fg hover:opacity-90;
+  }
+
+  /* Long-form text on the docs pages. */
+  .prose {
+    @apply text-fg-2;
+  }
+
+  .prose p,
+  .prose ul,
+  .prose ol {
+    @apply my-3;
+  }
+
+  .prose > :first-child {
+    @apply mt-0;
+  }
+
+  .prose ul {
+    @apply list-disc space-y-1.5 pl-5 marker:text-faint;
+  }
+
+  .prose ol {
+    @apply list-decimal space-y-1.5 pl-5 marker:font-mono marker:text-xs marker:text-faint;
+  }
+
+  .prose strong,
+  .prose em {
+    @apply font-medium text-fg not-italic;
+  }
+
+  .prose a {
+    @apply text-fg underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg;
+  }
+
+  .prose h3 {
+    @apply mt-6 mb-2 text-sm font-normal text-muted;
+  }
+
+  .prose :not(pre) > code {
+    @apply rounded border border-line bg-panel px-1 py-px font-mono text-[12px] text-fg;
+  }
+}
+
+/* Commands in a tinted column: a flat, plain block of a stronger tint. Outside the layers, so it
+   wins over Command's own bg-panel, border and rounding utilities. */
+.tint .command {
+  border-color: transparent;
+  background-color: var(--tint-strong);
+}
+
+.tint .command button {
+  color: var(--tint-fg);
+}
+
+.tint .command button:hover {
+  color: var(--fg);
+  background-color: var(--tint-hover);
+}

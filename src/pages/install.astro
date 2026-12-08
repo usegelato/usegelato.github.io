@@ -1,0 +1,86 @@
+---
+import Command from "../components/Command.astro";
+import PageTitle from "../components/PageTitle.astro";
+import Section from "../components/Section.astro";
+import Base from "../layouts/Base.astro";
+import { installCommand, releases, repo } from "../site";
+---
+
+<Base
+  title="Install"
+  description="Install Gelato on Windows with one PowerShell command, no admin rights needed."
+>
+  <PageTitle title="Install Gelato">
+    Gelato runs on 64-bit Windows, on Intel/AMD and on ARM. You don't need Scoop, Git or admin
+    rights.
+  </PageTitle>
+
+  <Section id="one-line" title="With one command" number={1}>
+    <p>Open PowerShell and run:</p>
+    <Command code={installCommand} />
+    <p>The script:</p>
+    <ol>
+      <li>downloads the latest release for your processor from GitHub,</li>
+      <li>checks its SHA-256 against the digest GitHub publishes for it,</li>
+      <li>
+        runs <code>gelato setup</code>, which copies Gelato into your Scoop folder, puts its
+        <code>shims</code> folder on your PATH and adds the <code>main</code> bucket.
+      </li>
+    </ol>
+    <p>Open a new terminal afterwards so it picks up the new PATH, then check it works:</p>
+    <Command code="gelato --version" />
+    <p>You can <a href={`${repo}/blob/main/install.ps1`}>read the script</a> first; it's short.</p>
+  </Section>
+
+  <Section id="location" title="Where it goes" number={2}>
+    <p>
+      Gelato lives in your Scoop folder: <code>~\scoop</code>, or wherever <code>$env:SCOOP</code>
+      points. If you already use Scoop, that's the folder you have, and Gelato shares it with Scoop's
+      apps, buckets and config. Without Scoop, the installer creates the folder and Gelato manages
+      it alone.
+    </p>
+    <p>To use another folder, set <code>SCOOP</code> for your user before installing:</p>
+    <Command
+      code={`[Environment]::SetEnvironmentVariable('SCOOP', 'D:\\Apps', 'User')\n$env:SCOOP = 'D:\\Apps'\n${installCommand}`}
+    />
+  </Section>
+
+  <Section id="manual" title="By hand" number={3}>
+    <p>If you'd rather not pipe a script into PowerShell:</p>
+    <ol>
+      <li>
+        Download <code>gelato-x86_64-pc-windows-msvc.zip</code> (or
+        <code>gelato-aarch64-pc-windows-msvc.zip</code> on ARM) from the <a href={releases}
+          >latest release</a
+        >.
+      </li>
+      <li>Extract it anywhere.</li>
+      <li>
+        Run <code>.\gelato.exe setup</code> in that folder. You can delete the folder afterwards.
+      </li>
+    </ol>
+  </Section>
+
+  <Section id="verify" title="Verify a download" number={4}>
+    <p>
+      Every release carries a build provenance attestation. With the <a href="https://cli.github.com"
+        >GitHub CLI</a
+      >, check that a file was built by Gelato's release workflow:
+    </p>
+    <Command
+      code="gh attestation verify ~\scoop\apps\gelato\current\gelato.exe --repo usegelato/gelato"
+    />
+  </Section>
+
+  <Section id="update" title="Keeping Gelato up to date" number={5}>
+    <p>
+      <code>gelato update</code> updates Gelato itself and your buckets. Before an install, Gelato
+      also does this on its own when the last update was more than three hours ago; see
+      <a href="/getting-started#configuration">configuration</a> to change that.
+    </p>
+    <p>
+      Next: <a href="/getting-started">get started</a> by adding a bucket and installing your first
+      apps.
+    </p>
+  </Section>
+</Base>

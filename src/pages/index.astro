@@ -1,0 +1,174 @@
+---
+import Band from "../components/Band.astro";
+import Benchmarks from "../components/Benchmarks.astro";
+import Command from "../components/Command.astro";
+import Emoji, { type EmojiChar } from "../components/Emoji.astro";
+import GitHubIcon from "../components/GitHubIcon.astro";
+import Base from "../layouts/Base.astro";
+import { anchor, formatDate, getReleases } from "../releases";
+import { installCommand, repo } from "../site";
+
+const releases = (await getReleases()).slice(0, 4);
+
+// The speed claim comes from the same benchmark run as the chart below, so it can't drift.
+const benchFiles = import.meta.glob<{
+  default: { results: { name: string; scoop: { median: number }; gelato: { median: number } }[] };
+}>("../data/benchmarks.json", { eager: true });
+const bench = Object.values(benchFiles)[0]?.default.results ?? [];
+const factor = (name: string) => {
+  const r = bench.find((b) => b.name === name);
+  return r ? r.scoop.median / r.gelato.median : undefined;
+};
+const installs = [factor("install"), factor("update")].filter((f) => f !== undefined);
+const queries = [factor("list"), factor("search"), factor("info")].filter((f) => f !== undefined);
+const speed = {
+  title: "Way faster than Scoop",
+  body:
+    installs.length && queries.length
+      ? `Installs and updates run ${Math.min(...installs).toFixed(1)}× faster, with apps installing side by side. List, search and info answer ${Math.floor(Math.min(...queries))}× sooner.`
+      : "Installs run side by side, and list, search and info answer in milliseconds.",
+};
+
+const reasons: { icon: EmojiChar; title: string; body: string }[] = [
+  {
+    icon: "📌",
+    title: "Updates in place",
+    body: "The app's folder never changes, so pinned icons and shortcuts keep working.",
+  },
+  {
+    icon: "🧼",
+    title: "Clean uninstalls",
+    body: "Shims, shortcuts, PATH entries and unneeded dependencies all go.",
+  },
+  {
+    icon: "💾",
+    title: "Undo updates",
+    body: "Undo an update that broke something, and hold the app there.",
+  },
+  {
+    icon: "🔒",
+    title: "Checked downloads",
+    body: "Every file is hashed. Scripts from unknown buckets ask first.",
+  },
+  {
+    icon: "⏰",
+    title: "Scheduled updates",
+    body: "Daily or weekly in the background, without admin rights.",
+  },
+  {
+    icon: "🙈",
+    title: "No telemetry",
+    body: "Only your buckets, download addresses and GitHub's API.",
+  },
+];
+---
+
+<Base>
+  <Band hatch cross inner="py-12">
+    <h1 class="text-[28px] leading-tight font-medium tracking-tight">Gelato for Scoop</h1>
+    <p class="mt-2 max-w-lg text-fg-2">
+      A fast, tidy package manager for Windows, written in Rust. Works with <a
+        href="https://scoop.sh"
+        class="text-fg hover:underline hover:underline-offset-4">Scoop</a
+      >'s buckets and commands, and doesn't need Scoop or Git.
+    </p>
+    <div class="mt-6 flex flex-wrap gap-2">
+      <a href="/install" class="pill pill-primary">Install</a>
+      <a href="/getting-started" class="pill">Getting started</a>
+      <a href={repo} class="pill">
+        <GitHubIcon />
+        GitHub
+      </a>
+    </div>
+  </Band>
+
+  <Band cross tint>
+    <h2 class="label">Install</h2>
+    <Command code={installCommand} />
+    <p class="text-[13px] text-(--tint-fg)">
+      Run it in PowerShell. No admin rights needed. Already on Scoop? Gelato picks up your apps,
+      buckets and config.{" "}
+      <a href="/install" class="link">More ways to install</a>
+    </p>
+  </Band>
+
+  <Band cross>
+    <h2 class="label">Why Gelato</h2>
+    <a
+      href="#performance"
+      class="tint group mt-6 flex items-center gap-3.5 px-4 py-3.5"
+    >
+      <Emoji emoji="⚡" size={20} />
+      <div class="min-w-0 flex-1">
+        <h3 class="pb-1 font-medium text-fg">{speed.title}</h3>
+        <p class="text-[13.5px] text-fg-2">{speed.body}</p>
+      </div>
+      <span class="shrink-0 text-[13px] text-(--tint-fg) transition-colors group-hover:text-fg">
+        See the numbers ↓
+      </span>
+    </a>
+    <ul class="mt-7 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+      {
+        reasons.map(({ icon, title, body }) => (
+          <li class="flex items-center gap-3.5">
+            <Emoji emoji={icon} size={16} />
+            <div class="min-w-0 flex-1">
+              <h3 class="text-fg pb-1 text-[13.5px]">{title}</h3>
+              <p class="text-muted text-[13.5px]">{body}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </Band>
+
+  <Benchmarks />
+
+  <Band cross>
+    <h2 class="label">The commands you know</h2>
+    <p class="mt-3 text-fg-2">
+      They're the same as in Scoop: <code class="code">install</code>, <code class="code"
+        >update *</code
+      >, <code class="code">bucket add</code> and the rest work just as you're used to. If you know
+      Scoop, you already know Gelato.
+    </p>
+    <p class="mt-3 text-[13px]">
+      <a href="/getting-started" class="link">Getting started</a>
+    </p>
+  </Band>
+
+  <Band cross>
+    <h2 class="label">Changelog</h2>
+    <ul class="-mx-3 mt-4 space-y-1">
+      {
+        releases.map(({ data }, i) => (
+          <li>
+            <a
+              href={`/changelog#${anchor(data.version)}`}
+              class="group flex items-center justify-between gap-4 rounded-lg px-3 py-2.5 transition-colors hover:bg-panel"
+            >
+              <div class="min-w-0">
+                <p class="flex items-center gap-2 text-fg pb-1">
+                  Gelato {data.version}
+                  {i === 0 && <span class="size-1.5 rounded-full bg-accent" title="Latest" />}
+                </p>
+                <p class="truncate text-muted transition-colors group-hover:text-fg-2 text-[13.5px]">
+                  {data.summary}
+                </p>
+              </div>
+              <time
+                datetime={data.date.toISOString().slice(0, 10)}
+                class="shrink-0 text-xs text-muted"
+              >
+                {formatDate(data.date)}
+              </time>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-3 text-[13px]">
+      <a href="/changelog" class="link">All releases</a>
+    </p>
+  </Band>
+</Base>

@@ -1,0 +1,5 @@
+﻿[install]
+# Pin exact versions in package.json for tighter supply-chain hygiene
+exact = true
+# Require packages to be at least 3 days old before installing (supply-chain defense)
+minimumReleaseAge = 259200

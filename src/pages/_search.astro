@@ -1,0 +1,298 @@
+---
+import { getIndex } from "../apps";
+import Band from "../components/Band.astro";
+import PageTitle from "../components/PageTitle.astro";
+import Base from "../layouts/Base.astro";
+
+const index = await getIndex();
+const count = new Intl.NumberFormat("en").format(index.apps.length);
+const date = new Date(index.generated).toLocaleDateString("en", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+---
+
+<Base title="Search apps" description="Search every app in Scoop's known buckets.">
+  <PageTitle label="Search" title="Find an app">
+    {count} apps from Scoop's {index.buckets.length} known buckets, as of {date}. Spelling needn't
+    be exact: <code class="code">vscode</code>, <code class="code">rg</code> or <code class="code"
+      >node lts</code
+    > all find something.
+  </PageTitle>
+
+  <Band inner="py-0" class="sticky top-16 z-20 bg-bg">
+    <search class="flex items-center gap-3 py-4">
+      <label class="relative flex-1">
+        <span class="sr-only">Search apps</span>
+        <svg
+          viewBox="0 0 16 16"
+          class="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-faint"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+          aria-hidden="true"
+        >
+          <circle cx="7" cy="7" r="4.5"></circle>
+          <path d="m10.5 10.5 3.5 3.5"></path>
+        </svg>
+        <input
+          id="query"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Search apps"
+          class="peer h-10 w-full rounded-lg border border-line bg-panel pr-10 pl-9 text-sm text-fg placeholder:text-faint focus:border-line-strong focus:outline-none"
+        />
+        <kbd
+          class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded border border-line px-1.5 font-mono text-[11px] text-faint peer-[:not(:placeholder-shown)]:hidden"
+          >/</kbd
+        >
+      </label>
+      <label>
+        <span class="sr-only">Bucket</span>
+        <select
+          id="bucket"
+          class="h-10 cursor-pointer rounded-lg border border-line bg-panel px-3 text-[13px] text-fg focus:border-line-strong focus:outline-none"
+        >
+          <option value="">All buckets</option>
+          {index.buckets.map(({ name }) => <option value={name}>{name}</option>)}
+        </select>
+      </label>
+    </search>
+  </Band>
+
+  <Band inner="py-0">
+    <p id="status" class="py-4 text-[13px] text-muted" aria-live="polite">Loading the index…</p>
+    <ol id="results" class="-mt-1"></ol>
+    <div class="pb-8">
+      <button
+        id="more"
+        type="button"
+        class="pill hidden cursor-pointer text-[13px]"
+      >
+        Show more
+      </button>
+    </div>
+  </Band>
+
+  <template id="row">
+    <li class="grid grid-cols-[1.5rem_1fr] gap-x-3 border-t border-line py-4">
+      <span
+        data-logo
+        aria-hidden="true"
+        class="relative mt-px grid size-6 place-items-center overflow-hidden rounded-md bg-raised font-mono text-[11px] text-muted uppercase"
+      >
+        <span data-initial></span>
+        <img alt="" loading="lazy" decoding="async" width="24" height="24" class="absolute inset-0 hidden size-6 bg-raised object-contain" />
+      </span>
+      <div class="min-w-0">
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <a data-name href="/search" class="font-medium text-fg hover:underline">app</a>
+        <span data-version class="font-mono text-xs text-muted"></span>
+        <span
+          data-bucket
+          class="rounded border border-line px-1.5 py-px font-mono text-[11px] text-muted"
+        ></span>
+        <span class="ml-auto flex gap-3 text-xs text-faint">
+          <a data-stars href="/search" class="hover:text-fg" title="Stars on GitHub">stars</a>
+          <span data-license></span>
+        </span>
+      </div>
+      <p data-description class="mt-1 line-clamp-2 text-[13px] text-fg-2"></p>
+      <div class="mt-2 flex items-center gap-1">
+        <code data-command class="code truncate text-[12px]"></code>
+        <button
+          type="button"
+          data-copy-command
+          aria-label="Copy the install command"
+          class="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-faint transition-colors hover:bg-raised hover:text-fg"
+        >
+          <svg
+            data-icon="copy"
+            viewBox="0 0 16 16"
+            class="size-3.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+            aria-hidden="true"
+          >
+            <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect>
+            <path
+              d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"
+            ></path>
+          </svg>
+          <svg
+            data-icon="done"
+            viewBox="0 0 16 16"
+            class="hidden size-3.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <path d="m3 8.5 3 3 7-7"></path>
+          </svg>
+        </button>
+      </div>
+      </div>
+    </li>
+  </template>
+</Base>
+
+<script>
+  import type { App, Index } from "../apps";
+  import { search } from "../fuzzy";
+
+  const PAGE = 40;
+  const query = document.querySelector<HTMLInputElement>("#query");
+  const bucket = document.querySelector<HTMLSelectElement>("#bucket");
+  const status = document.querySelector<HTMLParagraphElement>("#status");
+  const results = document.querySelector<HTMLOListElement>("#results");
+  const more = document.querySelector<HTMLButtonElement>("#more");
+  const row = document.querySelector<HTMLTemplateElement>("#row");
+
+  if (query && bucket && status && results && more && row) {
+    const params = new URLSearchParams(location.search);
+    query.value = params.get("q") ?? "";
+    bucket.value = params.get("bucket") ?? "";
+
+    const index: Index = await fetch("/search-index.json").then((r) => r.json());
+    const bucketNames = index.buckets.map((b) => b.name);
+    const repos = index.buckets.map((b) => b.repo);
+    const format = new Intl.NumberFormat("en");
+    let matches: App[] = [];
+    let shown = 0;
+
+    const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+
+    /**
+     * A logo: the site's icon (from DuckDuckGo's icon service) when the app has its own
+     * homepage, else its GitHub owner's avatar, which is usually the project's logo.
+     */
+    const logoUrl = (homepage: string, repo: string) => {
+      let host = "";
+      try {
+        host = new URL(homepage).hostname;
+      } catch {}
+      if (host && !/(^|\.)github\.(com|io)$/.test(host) && host !== "gitlab.com") {
+        return `https://icons.duckduckgo.com/ip3/${host}.ico`;
+      }
+      const owner = repo.split("/")[0];
+      return owner ? `https://github.com/${owner}.png?size=48` : "";
+    };
+
+    const command = (app: App) => {
+      const name = bucketNames[app[1]] ?? "main";
+      return name === "main"
+        ? `gelato install ${app[0]}`
+        : `gelato bucket add ${name}; gelato install ${name}/${app[0]}`;
+    };
+
+    const render = (app: App) => {
+      const item = row.content.firstElementChild?.cloneNode(true) as HTMLLIElement;
+      const set = (key: string, text: string) => {
+        const element = item.querySelector<HTMLElement>(`[data-${key}]`);
+        if (!element) return element;
+        element.textContent = text;
+        if (!text) element.remove();
+        return element;
+      };
+      const [name, bucketIndex, version, description, homepage, license, , repo, starCount] = app;
+      set("initial", name.replace(/[^a-z0-9]/gi, "").slice(0, 1) || "?");
+      const logo = logoUrl(homepage, repo);
+      const img = item.querySelector<HTMLImageElement>("[data-logo] img");
+      if (img && logo) {
+        img.addEventListener("load", () => {
+          // DuckDuckGo answers unknown sites with a tiny blank; keep the letter then.
+          if (img.naturalWidth > 1) img.classList.remove("hidden");
+        });
+        img.addEventListener("error", () => img.remove());
+        img.src = logo;
+      }
+      const stars = set("stars", starCount ? `★ ${compact.format(starCount)}` : "");
+      stars?.setAttribute("href", `https://github.com/${repo}`);
+      const link = set("name", name) as HTMLAnchorElement | null;
+      link?.setAttribute(
+        "href",
+        homepage ||
+          `https://github.com/${repos[bucketIndex]}/blob/HEAD/bucket/${encodeURIComponent(name)}.json`,
+      );
+      set("version", version);
+      set("bucket", bucketNames[bucketIndex] ?? "");
+      set("license", license);
+      set("description", description);
+      const code = command(app);
+      set("command", code);
+      const copy = item.querySelector<HTMLButtonElement>("[data-copy-command]");
+      copy?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+        } catch {
+          return;
+        }
+        copy.querySelector('[data-icon="copy"]')?.classList.add("hidden");
+        copy.querySelector('[data-icon="done"]')?.classList.remove("hidden");
+        setTimeout(() => {
+          copy.querySelector('[data-icon="copy"]')?.classList.remove("hidden");
+          copy.querySelector('[data-icon="done"]')?.classList.add("hidden");
+        }, 1500);
+      });
+      return item;
+    };
+
+    const showMore = () => {
+      const next = matches.slice(shown, shown + PAGE);
+      results.append(...next.map(render));
+      shown += next.length;
+      more.classList.toggle("hidden", shown >= matches.length);
+    };
+
+    const update = () => {
+      const q = query.value.trim();
+      const only = bucket.value ? bucketNames.indexOf(bucket.value) : -1;
+      const url = new URL(location.href);
+      for (const [key, value] of [
+        ["q", q],
+        ["bucket", bucket.value],
+      ] as const) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      history.replaceState(null, "", url);
+
+      results.replaceChildren();
+      shown = 0;
+      if (!q && only < 0) {
+        matches = [];
+        status.textContent = `${format.format(index.apps.length)} apps. Type to search.`;
+        more.classList.add("hidden");
+        return;
+      }
+      matches = search(index.apps, q, only, bucketNames);
+      status.textContent =
+        matches.length === 0
+          ? "Nothing found. Try fewer letters, or another bucket."
+          : `${format.format(matches.length)} ${matches.length === 1 ? "app" : "apps"}`;
+      showMore();
+    };
+
+    let pending = 0;
+    query.addEventListener("input", () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(update);
+    });
+    bucket.addEventListener("change", update);
+    more.addEventListener("click", showMore);
+    document.addEventListener("keydown", (event) => {
+      const target = event.target as HTMLElement | null;
+      if (event.key === "/" && !target?.closest("input, select, textarea")) {
+        event.preventDefault();
+        query.focus();
+        query.select();
+      }
+    });
+    update();
+    query.focus();
+  }
+</script>
