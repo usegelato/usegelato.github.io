@@ -108,13 +108,6 @@ const cpu = data?.machine.cpu
   data && (
     <Band cross id="performance" class="scroll-mt-16">
       <h2 class="label">Performance</h2>
-      <p class="mt-3 text-fg-2">
-        The same commands on the same machine, a GitHub-hosted Windows runner. Downloads are cached
-        first, so the network isn't part of it, except in the download test{data.update
-          ? " and in updates, where each tool first fetches its buckets from GitHub, as you would"
-          : ""}.
-      </p>
-
       <div class="mt-6 space-y-6">
         {rows.map((row) => (
           <div>
